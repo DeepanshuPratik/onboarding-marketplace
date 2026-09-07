@@ -82,8 +82,34 @@
   textarea { min-height: 4.5rem; resize: vertical; }
   fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.15rem; margin: 0; }
   legend { font-weight: 600; padding: 0 .4rem; }
-  .step { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
-  .step:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .step {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); margin-bottom: .6rem;
+  }
+  .step.dragging { opacity: .4; }
+  .step.drop-target { border-color: var(--accent); border-style: dashed; }
+  .step > header {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .55rem .6rem; cursor: pointer; padding-block: .55rem;
+  }
+  .handle {
+    cursor: grab; color: var(--muted); font-size: 1.1rem; line-height: 1;
+    padding: .1rem .25rem; user-select: none;
+  }
+  .handle:active { cursor: grabbing; }
+  .step .summary { flex: 1; font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .step .summary .who { color: var(--muted); }
+  .step .summary.empty { color: var(--muted); font-style: italic; }
+  .step .tools { display: flex; gap: .15rem; }
+  .step .tools button {
+    background: none; border: 0; color: var(--muted); cursor: pointer;
+    font: inherit; font-size: .85rem; padding: .2rem .4rem; border-radius: 6px;
+  }
+  .step .tools button:hover { background: var(--surface); color: var(--fg); }
+  .step .tools button[data-act="delete"]:hover { color: #d14; }
+  .step .body { padding: 0 .75rem .85rem; border-top: 1px solid var(--border); padding-top: .85rem; }
+  .step[data-open="false"] .body { display: none; }
+  .step[data-open="false"] > header { padding-block: .5rem; }
   .row { display: grid; gap: .75rem; grid-template-columns: 1fr 1fr; }
   @media (max-width: 34rem) { .row { grid-template-columns: 1fr; } }
 
@@ -99,7 +125,7 @@
   }
   .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
   .note { border-left: 3px solid var(--accent); background: var(--surface); padding: .8rem 1rem; border-radius: 0 8px 8px 0; font-size: .92rem; }
-  .empty { color: var(--muted); padding: 2rem 0; }
+  p.empty { color: var(--muted); padding: 2rem 0; }   /* the catalogue's status line, not the step summaries */
   footer { color: var(--muted); font-size: .88rem; border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5rem; }
   [hidden] { display: none !important; }
 </style>
@@ -315,31 +341,130 @@ for (const id of ["browse", "submit"]) {
 /* ---------- submit ---------- */
 
 function stepFields() {
-  return `<div class="step">
-    <div class="row">
-      <div>
-        <label>Shortcut <span class="hint">— <code>&lt;&gt;</code> is Super</span></label>
-        <input class="s-key" placeholder="&lt;&gt;&lt;Shift&gt; Enter" maxlength="40" required>
+  // draggable lives on the header, not the card: a card-wide draggable makes
+  // every text field impossible to select with the mouse.
+  return `<div class="step" data-open="true">
+    <header draggable="true">
+      <span class="handle" title="Drag to reorder" aria-hidden="true">⠿</span>
+      <span class="summary empty">New step</span>
+      <span class="tools">
+        <button type="button" data-act="up" title="Move up" aria-label="Move step up">↑</button>
+        <button type="button" data-act="down" title="Move down" aria-label="Move step down">↓</button>
+        <button type="button" data-act="delete" title="Remove" aria-label="Remove step">✕</button>
+      </span>
+    </header>
+    <div class="body">
+      <div class="row">
+        <div>
+          <label>Shortcut <span class="hint">— <code>&lt;&gt;</code> is Super</span></label>
+          <input class="s-key" placeholder="&lt;&gt;&lt;Shift&gt; Enter" maxlength="40" required>
+        </div>
+        <div>
+          <label>Heading</label>
+          <input class="s-head" placeholder="Launch a browser" maxlength="60" required>
+        </div>
       </div>
-      <div>
-        <label>Heading</label>
-        <input class="s-head" placeholder="Launch a browser" maxlength="60" required>
+      <div style="margin-top:.75rem">
+        <label>What it does</label>
+        <textarea class="s-desc" maxlength="400" required placeholder="Opens your default browser, tiled beside the terminal."></textarea>
       </div>
-    </div>
-    <div style="margin-top:.75rem">
-      <label>What it does</label>
-      <textarea class="s-desc" maxlength="400" required placeholder="Opens your default browser, tiled beside the terminal."></textarea>
     </div>
   </div>`;
 }
 
 function addStep() {
+  // Everything already written folds away, so the form stays the length of the
+  // step being worked on rather than the length of the workflow.
+  document.querySelectorAll(".step").forEach(s => s.dataset.open = "false");
   const holder = document.createElement("div");
   holder.innerHTML = stepFields();
-  $("steps").appendChild(holder.firstElementChild);
+  const step = holder.firstElementChild;
+  $("steps").appendChild(step);
+  step.querySelector(".s-key").focus();
   refresh();
 }
 $("add-step").addEventListener("click", addStep);
+
+/* Collapsed steps have to say enough to be reordered without opening them, so
+   the summary is the shortcut as a key cap plus the heading. */
+function updateSummaries() {
+  document.querySelectorAll(".step").forEach(step => {
+    const key = step.querySelector(".s-key").value.trim();
+    const head = step.querySelector(".s-head").value.trim();
+    const summary = step.querySelector(".summary");
+    if (!key && !head) {
+      summary.textContent = "New step";
+      summary.classList.add("empty");
+      return;
+    }
+    summary.classList.remove("empty");
+    summary.innerHTML = (key ? `<kbd>${escapeHtml(prettyKey(key))}</kbd> ` : "") +
+                        `<span class="who">${escapeHtml(head)}</span>`;
+  });
+}
+
+/* Order in the DOM is order in the JSON, so moving a card *is* editing the
+   workflow — nothing separate has to be kept in step. */
+$("steps").addEventListener("click", (e) => {
+  const step = e.target.closest(".step");
+  if (!step) return;
+
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "delete") {
+    if (document.querySelectorAll(".step").length === 1) addStep();
+    step.remove();
+    refresh();
+    return;
+  }
+  if (act === "up" && step.previousElementSibling) {
+    step.parentNode.insertBefore(step, step.previousElementSibling);
+    refresh();
+    return;
+  }
+  if (act === "down" && step.nextElementSibling) {
+    step.parentNode.insertBefore(step.nextElementSibling, step);
+    refresh();
+    return;
+  }
+  // A click on the header, away from the buttons, folds the card open or shut.
+  if (e.target.closest("header")) {
+    step.dataset.open = step.dataset.open === "true" ? "false" : "true";
+  }
+});
+
+/* Dragging is for the mouse; the arrows above are the same operation for
+   everyone else, since a drag handle alone is unusable by keyboard and awkward
+   on a touchscreen. */
+let dragged = null;
+
+$("steps").addEventListener("dragstart", (e) => {
+  dragged = e.target.closest(".step");
+  if (!dragged) return;
+  dragged.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "");   // Firefox refuses to drag without this
+});
+
+$("steps").addEventListener("dragover", (e) => {
+  if (!dragged) return;
+  e.preventDefault();
+  const over = e.target.closest(".step");
+  if (!over || over === dragged) return;
+  document.querySelectorAll(".step").forEach(s => s.classList.remove("drop-target"));
+  over.classList.add("drop-target");
+
+  // Above the midpoint drops before, below drops after — so the card lands
+  // where the pointer is rather than always after the target.
+  const box = over.getBoundingClientRect();
+  const after = e.clientY > box.top + box.height / 2;
+  over.parentNode.insertBefore(dragged, after ? over.nextSibling : over);
+});
+
+$("steps").addEventListener("dragend", () => {
+  document.querySelectorAll(".step").forEach(s => s.classList.remove("dragging", "drop-target"));
+  dragged = null;
+  refresh();
+});
 
 function buildDoc() {
   const steps = [...document.querySelectorAll(".step")].map(s => ({
@@ -360,6 +485,7 @@ function buildDoc() {
 }
 
 function refresh() {
+  updateSummaries();
   const doc = buildDoc();
   // Pretty for the human to read; minified for the URL, because the budget is
   // tight enough that indentation costs about a step and a half.

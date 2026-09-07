@@ -185,6 +185,11 @@
         <textarea id="desc" maxlength="400" required placeholder="The keys that move you between windows and workspaces."></textarea>
       </div>
 
+      <div>
+        <label for="wimg">Card picture <span class="hint">— optional; shown on the workflow's tile</span></label>
+        <input id="wimg" placeholder="assets/overview.png" pattern="assets/[A-Za-z0-9._-]+[.](png|jpg|jpeg|gif|webp)">
+      </div>
+
       <fieldset>
         <legend>Steps</legend>
         <div id="steps"></div>
@@ -207,12 +212,23 @@
         <span class="hint" id="form-status"></span>
       </div>
 
-      <p class="note">
-        <strong>Images.</strong> A prefilled URL carries text only, so pictures cannot ride along
-        with this. Open the pull request first, then drag your images into
-        <code>assets/</code> on the branch GitHub creates for you, and reference them as
-        <code>assets/name.png</code>. Eight per workflow, 600&nbsp;KB each.
-      </p>
+      <div class="note" id="images-help">
+        <strong>Adding pictures is two steps, and this page can only do the first.</strong>
+        A prefilled URL carries text, never a file, so the images travel separately.
+        <ol style="margin:.5rem 0 .5rem 1.1rem; padding:0">
+          <li>Name them above as <code>assets/something.png</code> — that is the
+              reference that goes in the JSON.</li>
+          <li>Open the pull request, then on the branch GitHub makes for you choose
+              <em>Add file → Upload files</em> and drop them into this folder:
+              <div class="cmd" style="margin:.4rem 0 0">
+                <code id="assets-path">workflows/&lt;desktop&gt;/&lt;id&gt;/assets/</code>
+                <button type="button" class="copy" id="copy-path" data-copy="">Copy</button>
+              </div></li>
+        </ol>
+        The checks <strong>will fail</strong> until the files are there — a workflow that
+        names a picture nobody can see is refused on purpose. Eight per workflow,
+        600&nbsp;KB each, <code>png jpg gif webp</code>.
+      </div>
     </form>
   </section>
 
@@ -368,6 +384,10 @@ function stepFields() {
         <label>What it does</label>
         <textarea class="s-desc" maxlength="400" required placeholder="Opens your default browser, tiled beside the terminal."></textarea>
       </div>
+      <div style="margin-top:.75rem">
+        <label>Picture <span class="hint">— optional, and you upload the file separately (see below)</span></label>
+        <input class="s-img" placeholder="assets/split.png" pattern="assets/[A-Za-z0-9._-]+[.](png|jpg|jpeg|gif|webp)">
+      </div>
     </div>
   </div>`;
 }
@@ -467,34 +487,44 @@ $("steps").addEventListener("dragend", () => {
 });
 
 function buildDoc() {
-  const steps = [...document.querySelectorAll(".step")].map(s => ({
-    key_id: s.querySelector(".s-key").value.trim(),
-    heading: s.querySelector(".s-head").value.trim(),
-    description: s.querySelector(".s-desc").value.trim(),
-  })).filter(s => s.key_id || s.heading || s.description);
+  const steps = [...document.querySelectorAll(".step")].map(s => {
+    const step = {
+      key_id: s.querySelector(".s-key").value.trim(),
+      heading: s.querySelector(".s-head").value.trim(),
+      description: s.querySelector(".s-desc").value.trim(),
+    };
+    // Omitted rather than empty: the schema forbids properties it does not
+    // know, and an empty string is not a path.
+    const img = s.querySelector(".s-img").value.trim();
+    if (img) step.image = img;
+    return step;
+  }).filter(s => s.key_id || s.heading || s.description);
 
-  return {
-    version: 1,
-    desktop: $("desktop").value.trim(),
-    workflows: [{
-      name: $("name").value.trim(),
-      description: $("desc").value.trim(),
-      steps,
-    }],
+  const workflow = {
+    name: $("name").value.trim(),
+    description: $("desc").value.trim(),
+    steps,
   };
+  const cardImage = $("wimg").value.trim();
+  if (cardImage) workflow.image = cardImage;
+
+  return { version: 1, desktop: $("desktop").value.trim(), workflows: [workflow] };
 }
 
 function refresh() {
   updateSummaries();
   const doc = buildDoc();
-  // Pretty for the human to read; minified for the URL, because the budget is
-  // tight enough that indentation costs about a step and a half.
   $("preview").textContent = JSON.stringify(doc, null, 2);
 
   const id = $("wid").value.trim();
   const path = `workflows/${doc.desktop}/${id}/${id}.json`;
+  // Indented, not minified. It costs roughly half the URL budget again — a
+  // three-step workflow goes from 34% to 51%, and what fits drops from about
+  // eleven steps to seven — but this text *is* the file that lands in the
+  // repository, and a merged workflow nobody can read is a worse outcome than
+  // a long one that has to be submitted by hand.
   const url = `https://github.com/${REPO}/new/${BRANCH}?filename=` +
-              encodeURIComponent(path) + "&value=" + encodeURIComponent(JSON.stringify(doc));
+              encodeURIComponent(path) + "&value=" + encodeURIComponent(JSON.stringify(doc, null, 2));
 
   const pct = Math.min(100, Math.round((url.length / URL_BUDGET) * 100));
   $("meter").querySelector("span").style.width = pct + "%";
@@ -505,14 +535,31 @@ function refresh() {
     : `${url.length} of ${URL_BUDGET} characters used in the submission link.`;
 
   const w = doc.workflows[0];
+
+  // The folder the images have to end up in, spelled out rather than described.
+  const assetsPath = (doc.desktop && id)
+    ? `workflows/${doc.desktop}/${id}/assets/`
+    : "workflows/&lt;desktop&gt;/&lt;id&gt;/assets/";
+  $("assets-path").textContent = assetsPath.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  $("copy-path").dataset.copy = assetsPath.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
+  // An image path the marketplace would reject is caught here rather than by
+  // CI twenty minutes later.
+  const ASSET = /^assets\/[A-Za-z0-9._-]+\.(png|jpg|jpeg|gif|webp)$/;
+  const images = [w.image, ...w.steps.map(st => st.image)].filter(Boolean);
+  const imagesOk = images.every(i => ASSET.test(i));
+
   const ok = doc.desktop && id && w.name && w.description && w.steps.length > 0
-          && w.steps.every(s => s.key_id && s.heading && s.description) && !over;
+          && w.steps.every(s => s.key_id && s.heading && s.description)
+          && imagesOk && !over;
 
   const link = $("open-pr");
   link.href = ok ? url : "#";
   link.style.opacity = ok ? "1" : ".5";
   link.style.pointerEvents = ok ? "auto" : "none";
-  $("form-status").textContent = ok ? "" : "Fill in every field to enable the link.";
+  $("form-status").textContent = ok ? ""
+    : !imagesOk ? "A picture must be named assets/something.png"
+    : "Fill in every field to enable the link.";
 }
 
 $("form").addEventListener("input", refresh);

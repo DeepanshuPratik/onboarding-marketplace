@@ -17,6 +17,40 @@
           "getting-around.json"
         ]
       }
+    ],
+    "kde": [
+      {
+        "id": "getting-around",
+        "name": "Getting Around Plasma",
+        "description": "Four keys that KDE Plasma binds out of the box. None of them move or close anything, so you can try each one and press Escape to get back.",
+        "keys": [
+          "<Alt> Space",
+          "<Alt> Tab",
+          "<> Left",
+          "<> l"
+        ],
+        "steps": 4,
+        "files": [
+          "getting-around.json"
+        ]
+      }
+    ],
+    "sway": [
+      {
+        "id": "moving-around",
+        "name": "Moving Around sway",
+        "description": "The four keys from sway's own default config. Super is the modifier sway calls $mod; if your config sets $mod to Alt instead, these will be the Alt equivalents.",
+        "keys": [
+          "<> Return",
+          "<> d",
+          "<> f",
+          "<> 2"
+        ],
+        "steps": 4,
+        "files": [
+          "moving-around.json"
+        ]
+      }
     ]
   }
 }

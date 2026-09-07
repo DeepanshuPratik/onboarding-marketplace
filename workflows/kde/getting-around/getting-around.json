@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "desktop": "kde",
+  "workflows": [
+    {
+      "name": "Getting Around Plasma",
+      "description": "Four keys that KDE Plasma binds out of the box. None of them move or close anything, so you can try each one and press Escape to get back.",
+      "steps": [
+        {
+          "key_id": "<Alt> Space",
+          "heading": "Search for anything",
+          "description": "Opens KRunner, Plasma's search box. Applications, files, calculations and unit conversions all go in the same field. Escape closes it."
+        },
+        {
+          "key_id": "<Alt> Tab",
+          "heading": "Walk through your windows",
+          "description": "Hold Alt and tap Tab to move along the list of open windows. Let go of Alt to land on the one you want."
+        },
+        {
+          "key_id": "<> Left",
+          "heading": "Tile the window to one half",
+          "description": "Quick-tiles the focused window against the left edge, giving it half the screen. The right arrow does the other half, and up restores it."
+        },
+        {
+          "key_id": "<> l",
+          "heading": "Lock the screen",
+          "description": "Locks immediately. The one shortcut worth knowing before you need it rather than after."
+        }
+      ]
+    }
+  ]
+}

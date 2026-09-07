@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "desktop": "sway",
+  "workflows": [
+    {
+      "name": "Moving Around sway",
+      "description": "The four keys from sway's own default config. Super is the modifier sway calls $mod; if your config sets $mod to Alt instead, these will be the Alt equivalents.",
+      "steps": [
+        {
+          "key_id": "<> Return",
+          "heading": "Open a terminal",
+          "description": "Starts your terminal and tiles it beside whatever is already on screen. Nothing overlaps — the space divides."
+        },
+        {
+          "key_id": "<> d",
+          "heading": "Launch anything else",
+          "description": "Opens the launcher. Start typing a program name and press Enter. This is how everything that is not a terminal gets started."
+        },
+        {
+          "key_id": "<> f",
+          "heading": "Make one window fill the screen",
+          "description": "Toggles fullscreen on the focused window. Press it again to put the window back into the tiled layout it came from."
+        },
+        {
+          "key_id": "<> 2",
+          "heading": "Move to workspace 2",
+          "description": "Workspaces are numbered, and Super with a number jumps straight to one. Super+1 brings you back to where you started."
+        }
+      ]
+    }
+  ]
+}

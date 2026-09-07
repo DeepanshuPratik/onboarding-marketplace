@@ -1,17 +1,408 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <title>Onboarding Workflow Marketplace</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Keyboard-shortcut workflows for linux-onboarding, by desktop environment.">
 <style>
-  :root { color-scheme: dark light; }
-  body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 4rem auto; padding: 0 1.5rem; }
-  code { background: rgba(128,128,128,.18); padding: .15em .4em; border-radius: 4px; }
+  /* One stylesheet, no framework, no build step. Pages serves this directory as
+     it stands, which is the point: the site keeps working with nothing running
+     and nothing to rebuild. */
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;      --fg: #1b1f28;      --muted: #5b6472;
+    --surface: #f5f7fa; --border: #d9dee7;  --accent: #2f6fb5;
+    --accent-fg: #ffffff; --key-bg: #eef1f6; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191d26;    --fg: #d8e0ee;      --muted: #98a3b5;
+      --surface: #212734; --border: #333c4d; --accent: #6ab0f3;
+      --accent-fg: #10141c; --key-bg: #2c3243;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Cantarell, sans-serif;
+  }
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem 5rem; }
+  header { padding: 3rem 0 1.5rem; }
+  h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); margin: 0 0 .4rem; letter-spacing: -.02em; }
+  .lede { color: var(--muted); margin: 0; max-width: 46rem; }
+  a { color: var(--accent); }
+
+  nav.tabs { display: flex; gap: .5rem; border-bottom: 1px solid var(--border); margin: 1.5rem 0 2rem; }
+  nav.tabs button {
+    background: none; border: 0; border-bottom: 2px solid transparent;
+    color: var(--muted); font: inherit; font-weight: 600;
+    padding: .6rem .2rem; margin-right: 1rem; cursor: pointer;
+  }
+  nav.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+  .pill {
+    border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+    border-radius: 999px; padding: .35rem 1rem; font: inherit; font-size: .95rem; cursor: pointer;
+  }
+  .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+  .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 1.15rem 1.25rem; }
+  .card h3 { margin: 0 0 .3rem; font-size: 1.1rem; }
+  .card p { margin: 0 0 .9rem; color: var(--muted); font-size: .95rem; }
+  .keys { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  kbd {
+    background: var(--key-bg); border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 6px; padding: .15rem .45rem; font: inherit; font-size: .82rem; white-space: nowrap;
+  }
+
+  .cmd { display: flex; gap: .5rem; align-items: stretch; margin-top: .5rem; }
+  .cmd code {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: .5rem .7rem; font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+    font-size: .85rem; overflow-x: auto; white-space: nowrap;
+  }
+  button.copy, .btn {
+    background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent);
+    border-radius: 8px; padding: .5rem .9rem; font: inherit; font-size: .85rem;
+    font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none;
+  }
+  .btn.secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+  button.copy:disabled { opacity: .6; cursor: default; }
+
+  form { display: grid; gap: 1rem; max-width: 44rem; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
+  input, textarea, select {
+    width: 100%; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 8px; padding: .55rem .7rem; font: inherit; font-size: .95rem;
+  }
+  textarea { min-height: 4.5rem; resize: vertical; }
+  fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.15rem; margin: 0; }
+  legend { font-weight: 600; padding: 0 .4rem; }
+  .step { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
+  .step:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .row { display: grid; gap: .75rem; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 34rem) { .row { grid-template-columns: 1fr; } }
+
+  .meter { font-size: .85rem; color: var(--muted); }
+  .meter .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: .35rem 0; }
+  .meter .bar span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+  .meter.over { color: #d14; }
+  .meter.over .bar span { background: #d14; }
+
+  pre.preview {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem; overflow-x: auto; font-size: .82rem; max-height: 22rem;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .note { border-left: 3px solid var(--accent); background: var(--surface); padding: .8rem 1rem; border-radius: 0 8px 8px 0; font-size: .92rem; }
+  .empty { color: var(--muted); padding: 2rem 0; }
+  footer { color: var(--muted); font-size: .88rem; border-top: 1px solid var(--border); margin-top: 3rem; padding-top: 1.5rem; }
+  [hidden] { display: none !important; }
 </style>
-<h1>Onboarding Workflow Marketplace</h1>
-<p>Keyboard-shortcut workflows for
-  <a href="https://github.com/DeepanshuPratik/Regolith_Onboarding">linux-onboarding</a>,
-  organised by desktop.</p>
-<p><strong>This page is a placeholder.</strong> The catalogue and the submission
-  form are being built — until they land, browse
-  <a href="https://github.com/DeepanshuPratik/onboarding-marketplace/tree/main/workflows"><code>workflows/</code></a>
-  in the repository and follow the README to install by hand.</p>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Onboarding Workflow Marketplace</h1>
+    <p class="lede">Keyboard-shortcut workflows for
+      <a href="https://github.com/DeepanshuPratik/Regolith_Onboarding">linux-onboarding</a>.
+      Pick one for your desktop and copy the command, or write one and open a pull request.</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-browse" aria-selected="true" aria-controls="panel-browse">Browse</button>
+    <button role="tab" id="tab-submit" aria-selected="false" aria-controls="panel-submit">Submit a workflow</button>
+  </nav>
+
+  <section id="panel-browse" role="tabpanel" aria-labelledby="tab-browse">
+    <div class="pills" id="desktops"></div>
+    <div class="cards" id="cards"></div>
+    <p class="empty" id="browse-status">Loading the catalogue…</p>
+    <p class="note" style="margin-top:2rem">
+      The commands need <code>linux-onboarding</code> installed — the
+      <code>linux-onboarding-install</code> helper ships with it.
+      <a href="https://github.com/DeepanshuPratik/Regolith_Onboarding#installing-from-source">How to install the app.</a>
+    </p>
+  </section>
+
+  <section id="panel-submit" role="tabpanel" aria-labelledby="tab-submit" hidden>
+    <p class="note">
+      This page holds no credentials and asks for none. It builds the JSON in your
+      browser and opens GitHub's <em>new file</em> screen with it filled in, so the
+      pull request comes from <strong>your</strong> account.
+    </p>
+
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="desktop">Desktop <span class="hint">— gnome, kde, sway…</span></label>
+          <input id="desktop" list="known-desktops" placeholder="gnome" required pattern="[a-z0-9][a-z0-9._-]*">
+          <datalist id="known-desktops"></datalist>
+        </div>
+        <div>
+          <label for="wid">Workflow id <span class="hint">— becomes the folder</span></label>
+          <input id="wid" placeholder="navigation" required pattern="[a-z0-9][a-z0-9._-]*">
+        </div>
+      </div>
+
+      <div>
+        <label for="name">Title</label>
+        <input id="name" placeholder="Moving Around" maxlength="60" required>
+      </div>
+
+      <div>
+        <label for="desc">Description <span class="hint">— what this teaches, in a sentence or two</span></label>
+        <textarea id="desc" maxlength="400" required placeholder="The keys that move you between windows and workspaces."></textarea>
+      </div>
+
+      <fieldset>
+        <legend>Steps</legend>
+        <div id="steps"></div>
+        <button type="button" class="btn secondary" id="add-step" style="margin-top:1rem">Add a step</button>
+      </fieldset>
+
+      <div class="meter" id="meter">
+        <div class="bar"><span style="width:0"></span></div>
+        <span id="meter-text"></span>
+      </div>
+
+      <details>
+        <summary style="cursor:pointer;font-weight:600">What gets submitted</summary>
+        <pre class="preview" id="preview"></pre>
+      </details>
+
+      <div class="actions">
+        <a class="btn" id="open-pr" href="#" target="_blank" rel="noopener">Open a pull request</a>
+        <button type="button" class="btn secondary" id="download">Download the JSON</button>
+        <span class="hint" id="form-status"></span>
+      </div>
+
+      <p class="note">
+        <strong>Images.</strong> A prefilled URL carries text only, so pictures cannot ride along
+        with this. Open the pull request first, then drag your images into
+        <code>assets/</code> on the branch GitHub creates for you, and reference them as
+        <code>assets/name.png</code>. Eight per workflow, 600&nbsp;KB each.
+      </p>
+    </form>
+  </section>
+
+  <footer>
+    Every pull request is read by a person before it merges — a <code>key_id</code>
+    becomes a line in someone's window-manager config, and no automated check can
+    tell whether a workflow is honest.
+    <a href="https://github.com/DeepanshuPratik/onboarding-marketplace">Source</a> ·
+    <a href="https://github.com/DeepanshuPratik/onboarding-marketplace/blob/main/schema/workflow.schema.json">Schema</a>
+  </footer>
+</div>
+
+<script>
+const REPO = "DeepanshuPratik/onboarding-marketplace";
+const BRANCH = "main";
+const INDEX_URL = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/index.json`;
+
+// Measured, not guessed: GitHub's prefilled new-file URL shares one ~6.9 KB
+// budget with the request headers, and a signed-in visitor's cookies eat into
+// it — so the visitor most likely to submit has the least room. 4,000 leaves
+// space for a real browser's head.
+const URL_BUDGET = 4000;
+
+const $ = (id) => document.getElementById(id);
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// The same rendering the app uses on its practice page, so a shortcut reads the
+// same here as it will when someone is practising it. "<>" is Super, spelled
+// empty on purpose — which is why stripping the brackets alone loses it.
+function prettyKey(spec) {
+  const parts = [];
+  let rest = spec;
+  while (rest.startsWith("<")) {
+    const close = rest.indexOf(">");
+    if (close < 0) return spec;
+    const token = rest.slice(1, close);
+    parts.push(token === "" || token.charCodeAt(0) > 127 ? "Super"
+             : token === "CAPS" ? "Caps Lock" : token);
+    rest = rest.slice(close + 1);
+  }
+  rest = rest.trim();
+  if (rest) parts.push(rest.length === 1 ? rest.toUpperCase() : rest);
+  return parts.join(" + ");
+}
+
+/* ---------- browse ---------- */
+
+let index = null, desktop = null;
+
+function card(entry) {
+  const keys = entry.keys.map(k => `<kbd>${escapeHtml(prettyKey(k))}</kbd>`).join("");
+  const one = `linux-onboarding-install ${desktop} ${entry.id}`;
+  return `<article class="card">
+    <h3>${escapeHtml(entry.name)}</h3>
+    <p>${escapeHtml(entry.description)}</p>
+    <div class="keys">${keys}</div>
+    <div class="cmd"><code>${escapeHtml(one)}</code><button class="copy" data-copy="${escapeHtml(one)}">Copy</button></div>
+  </article>`;
+}
+
+function renderCatalogue() {
+  const entries = (index.desktops || {})[desktop] || [];
+  const all = `linux-onboarding-install ${desktop} --all`;
+  $("cards").innerHTML = entries.map(card).join("") + (entries.length > 1 ? `
+    <article class="card">
+      <h3>Everything for ${escapeHtml(desktop)}</h3>
+      <p>All ${entries.length} workflows in one go.</p>
+      <div class="cmd"><code>${escapeHtml(all)}</code><button class="copy" data-copy="${escapeHtml(all)}">Copy</button></div>
+    </article>` : "");
+  $("browse-status").hidden = entries.length > 0;
+  if (!entries.length) $("browse-status").textContent =
+    `Nothing for ${desktop} yet — yours could be the first.`;
+}
+
+function renderDesktops() {
+  const names = Object.keys(index.desktops || {}).sort();
+  desktop = names[0] || "gnome";
+  $("desktops").innerHTML = names.map(n =>
+    `<button class="pill" data-desktop="${escapeHtml(n)}" aria-pressed="${n === desktop}">${escapeHtml(n)}</button>`).join("");
+  $("known-desktops").innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join("");
+  renderCatalogue();
+}
+
+$("desktops").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-desktop]");
+  if (!btn) return;
+  desktop = btn.dataset.desktop;
+  document.querySelectorAll("[data-desktop]").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.desktop === desktop)));
+  renderCatalogue();
+});
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button.copy");
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    const was = btn.textContent;
+    btn.textContent = "Copied";
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = was; btn.disabled = false; }, 1200);
+  } catch { /* clipboard refused; the command is on screen to select by hand */ }
+});
+
+fetch(INDEX_URL)
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(data => { index = data; renderDesktops(); })
+  .catch(() => {
+    $("browse-status").innerHTML =
+      `Could not load the catalogue. Browse <a href="https://github.com/${REPO}/tree/${BRANCH}/workflows">the repository</a> instead.`;
+  });
+
+/* ---------- tabs ---------- */
+
+for (const id of ["browse", "submit"]) {
+  $(`tab-${id}`).addEventListener("click", () => {
+    for (const other of ["browse", "submit"]) {
+      $(`tab-${other}`).setAttribute("aria-selected", String(other === id));
+      $(`panel-${other}`).hidden = other !== id;
+    }
+  });
+}
+
+/* ---------- submit ---------- */
+
+function stepFields() {
+  return `<div class="step">
+    <div class="row">
+      <div>
+        <label>Shortcut <span class="hint">— <code>&lt;&gt;</code> is Super</span></label>
+        <input class="s-key" placeholder="&lt;&gt;&lt;Shift&gt; Enter" maxlength="40" required>
+      </div>
+      <div>
+        <label>Heading</label>
+        <input class="s-head" placeholder="Launch a browser" maxlength="60" required>
+      </div>
+    </div>
+    <div style="margin-top:.75rem">
+      <label>What it does</label>
+      <textarea class="s-desc" maxlength="400" required placeholder="Opens your default browser, tiled beside the terminal."></textarea>
+    </div>
+  </div>`;
+}
+
+function addStep() {
+  const holder = document.createElement("div");
+  holder.innerHTML = stepFields();
+  $("steps").appendChild(holder.firstElementChild);
+  refresh();
+}
+$("add-step").addEventListener("click", addStep);
+
+function buildDoc() {
+  const steps = [...document.querySelectorAll(".step")].map(s => ({
+    key_id: s.querySelector(".s-key").value.trim(),
+    heading: s.querySelector(".s-head").value.trim(),
+    description: s.querySelector(".s-desc").value.trim(),
+  })).filter(s => s.key_id || s.heading || s.description);
+
+  return {
+    version: 1,
+    desktop: $("desktop").value.trim(),
+    workflows: [{
+      name: $("name").value.trim(),
+      description: $("desc").value.trim(),
+      steps,
+    }],
+  };
+}
+
+function refresh() {
+  const doc = buildDoc();
+  // Pretty for the human to read; minified for the URL, because the budget is
+  // tight enough that indentation costs about a step and a half.
+  $("preview").textContent = JSON.stringify(doc, null, 2);
+
+  const id = $("wid").value.trim();
+  const path = `workflows/${doc.desktop}/${id}/${id}.json`;
+  const url = `https://github.com/${REPO}/new/${BRANCH}?filename=` +
+              encodeURIComponent(path) + "&value=" + encodeURIComponent(JSON.stringify(doc));
+
+  const pct = Math.min(100, Math.round((url.length / URL_BUDGET) * 100));
+  $("meter").querySelector("span").style.width = pct + "%";
+  const over = url.length > URL_BUDGET;
+  $("meter").classList.toggle("over", over);
+  $("meter-text").textContent = over
+    ? `${url.length} characters — too long for GitHub's prefilled URL. Shorten the descriptions, or download the JSON and add it to a pull request by hand.`
+    : `${url.length} of ${URL_BUDGET} characters used in the submission link.`;
+
+  const w = doc.workflows[0];
+  const ok = doc.desktop && id && w.name && w.description && w.steps.length > 0
+          && w.steps.every(s => s.key_id && s.heading && s.description) && !over;
+
+  const link = $("open-pr");
+  link.href = ok ? url : "#";
+  link.style.opacity = ok ? "1" : ".5";
+  link.style.pointerEvents = ok ? "auto" : "none";
+  $("form-status").textContent = ok ? "" : "Fill in every field to enable the link.";
+}
+
+$("form").addEventListener("input", refresh);
+
+$("download").addEventListener("click", () => {
+  const doc = buildDoc();
+  const id = $("wid").value.trim() || "workflow";
+  const blob = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${id}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+addStep();
+</script>
+</body>
+</html>

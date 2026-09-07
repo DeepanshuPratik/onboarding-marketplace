@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "desktop": "gnome",
+  "workflows": [
+    {
+      "name": "Moving Around",
+      "description": "The keys that move you around workspaces",
+      "steps": [
+        {
+          "key_id": "<><Shift>Enter",
+          "heading": "Launch a Browser",
+          "description": "Open your default browser",
+          "image": "assets/split.png"
+        }
+      ],
+      "image": "assets/overview.png"
+    }
+  ]
+}

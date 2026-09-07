@@ -26,6 +26,9 @@ jobs:
           python-version: "3.12"
       - run: pip install jsonschema==4.23.0
       - run: python3 ci/validate.py
+      # The manifest is committed, so a workflow added without refreshing it
+      # would be invisible to both the catalogue and the install script.
+      - run: python3 ci/build_index.py --check
 
   keys:
     name: key_ids, checked by the app itself

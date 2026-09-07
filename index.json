@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "repository": "DeepanshuPratik/onboarding-marketplace",
+  "desktops": {
+    "gnome": [
+      {
+        "id": "getting-around",
+        "name": "Getting Around GNOME",
+        "description": "The three keys that open the parts of the shell you cannot see. Each one opens an overlay; Escape closes it and brings you straight back here.",
+        "keys": [
+          "<> a",
+          "<> v",
+          "<> 1"
+        ],
+        "steps": 3,
+        "files": [
+          "getting-around.json"
+        ]
+      }
+    ]
+  }
+}

@@ -40,7 +40,7 @@ WORKFLOWS = ROOT / "workflows"
 # Directories a pull request may add at the top level. Anything else is either a
 # mistake or someone putting code in a content repository.
 ALLOWED_TOP_LEVEL = {"workflows", "docs", "schema", "ci", ".github", ".git"}
-ALLOWED_TOP_FILES = {"README.md", "LICENSE", ".gitignore"}
+ALLOWED_TOP_FILES = {"README.md", "LICENSE", ".gitignore", "index.json"}
 
 # Desktop ids and workflow ids both become path segments — in this repo, in a
 # URL, and on the machine of anyone who installs. Keep them boring.

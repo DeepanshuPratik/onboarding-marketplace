@@ -11,15 +11,16 @@ is rate-limited to 60 requests an hour for anonymous callers — shared by
 everyone behind one NAT. A catalogue that works until an office hits its limit
 is worse than one that is a merge behind.
 
-Staleness is the price, and CI pays it: `--check` regenerates and compares, so a
-pull request that adds a workflow without refreshing the index is refused the
-same way a malformed one is. Nothing is committed by a bot.
+Staleness is the price, and CI pays it: after every merge to main, the `index`
+job in .github/workflows/validate.yml runs this and commits the result. Nobody
+submitting a workflow has to touch index.json; the site's form could not anyway,
+since GitHub's prefilled page creates one file. On a pull request CI only runs
+this to prove the index can be built.
 """
 
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -68,22 +69,9 @@ def build() -> dict:
     }
 
 
-def main(argv: list[str]) -> int:
+def main() -> int:
     index = build()
     rendered = json.dumps(index, indent=2, ensure_ascii=False) + "\n"
-
-    if "--check" in argv:
-        if not INDEX.exists():
-            print("error: index.json is missing; run ci/build_index.py", file=sys.stderr)
-            return 1
-        if INDEX.read_text(encoding="utf-8") != rendered:
-            print("error: index.json is stale. Run:\n\n    python3 ci/build_index.py\n\n"
-                  "and commit the result.", file=sys.stderr)
-            return 1
-        total = sum(len(v) for v in index["desktops"].values())
-        print(f"index.json is current: {total} workflow(s) across "
-              f"{len(index['desktops'])} desktop(s).")
-        return 0
 
     INDEX.write_text(rendered, encoding="utf-8")
     total = sum(len(v) for v in index["desktops"].values())
@@ -92,4 +80,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    raise SystemExit(main())

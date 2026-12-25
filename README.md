@@ -1,7 +1,7 @@
 # Onboarding Workflow Marketplace
 
 Keyboard-shortcut workflows for
-[linux-onboarding](https://github.com/DeepanshuPratik/Regolith_Onboarding),
+[linux-onboarding](https://github.com/DeepanshuPratik/Linux_Onboarding),
 organised by desktop environment.
 
 A **workflow** is a titled sequence of shortcuts the app walks a user through,
@@ -10,7 +10,6 @@ then performs the action so they see what it does. This repository is where
 workflows other people can install come from.
 
 **→ [Browse the catalogue](https://deepanshupratik.github.io/onboarding-marketplace/)**
-(the site is a placeholder while the catalogue and submission form are built)
 
 ## What lands on your machine
 
@@ -38,7 +37,7 @@ workflows/gnome/getting-around/assets/app-grid.png
 ```
 
 It is deliberately the same shape as what ends up in
-`~/.config/linux-onboarding/workflows/<desktop-id>/`, so what you see here is
+`~/.config/linux-onboarding/<desktop-id>/`, so what you see here is
 what you get on disk.
 
 - **`<desktop-id>`** is the normalised `XDG_CURRENT_DESKTOP` the app keys
@@ -68,8 +67,8 @@ python3 ci/validate.py
 Then, if you have the app built, let it check your `key_id`s the way CI will:
 
 ```bash
-mkdir -p /tmp/stage/linux-onboarding/workflows/gnome
-cp workflows/gnome/*/*.json /tmp/stage/linux-onboarding/workflows/gnome/
+mkdir -p /tmp/stage/linux-onboarding/gnome
+cp workflows/gnome/*/*.json /tmp/stage/linux-onboarding/gnome/
 XDG_CONFIG_HOME=/tmp/stage XDG_CURRENT_DESKTOP=gnome \
   linux-onboarding --check-workflows
 ```
@@ -98,12 +97,17 @@ will be trusted publishers rather than merging unread.
 
 ## Installing
 
-Once the catalogue is live it will hand you the exact command. Until then, by
-hand:
+The catalogue gives you the exact command for each workflow:
 
 ```bash
-mkdir -p ~/.config/linux-onboarding/workflows/gnome
-cp -r workflows/gnome/getting-around ~/.config/linux-onboarding/workflows/gnome/
+linux-onboarding-install gnome getting-around
+```
+
+By hand, from a clone of this repository:
+
+```bash
+mkdir -p ~/.config/linux-onboarding/gnome
+cp -r workflows/gnome/getting-around ~/.config/linux-onboarding/gnome/
 linux-onboarding --check-workflows
 ```
 

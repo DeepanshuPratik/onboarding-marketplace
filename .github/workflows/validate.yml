@@ -39,8 +39,8 @@ jobs:
       - name: Check out the app
         uses: actions/checkout@v4
         with:
-          repository: DeepanshuPratik/Regolith_Onboarding
-          ref: feat/generic-linux-branding
+          repository: DeepanshuPratik/Linux_Onboarding
+          ref: main
           path: app
 
       - name: Install build dependencies
@@ -68,8 +68,8 @@ jobs:
           for desktop in workflows/*/; do
             id=$(basename "$desktop")
             stage=$(mktemp -d)
-            mkdir -p "$stage/linux-onboarding/workflows/$id"
-            find "$desktop" -maxdepth 2 -name '*.json' -exec cp {} "$stage/linux-onboarding/workflows/$id/" \;
+            mkdir -p "$stage/linux-onboarding/$id"
+            find "$desktop" -maxdepth 2 -name '*.json' -exec cp {} "$stage/linux-onboarding/$id/" \;
             echo "::group::$id"
             if ! env -u SWAYSOCK -u I3SOCK \
                  XDG_CONFIG_HOME="$stage" \

@@ -16,6 +16,47 @@
         "files": [
           "getting-around.json"
         ]
+      },
+      {
+        "id": "managing-windows",
+        "name": "Managing the Window in Front",
+        "description": "GNOME gives the focused window four keys of its own. None of them need the mouse, and all four are bound out of the box on a stock GNOME session.",
+        "keys": [
+          "<> Up",
+          "<> Down",
+          "<Alt> F4",
+          "<> l"
+        ],
+        "steps": 4,
+        "files": [
+          "managing-windows.json"
+        ]
+      },
+      {
+        "id": "switching-windows",
+        "name": "Opening and Switching Windows",
+        "description": "Two shortcuts that put another window in front of this one. Both hand the keyboard to whatever they open, so when you are done, click this window to carry on — GNOME does not let an application take the keyboard back by itself.",
+        "keys": [
+          "<Ctrl><Alt> t",
+          "<Alt> Tab"
+        ],
+        "steps": 2,
+        "files": [
+          "switching-windows.json"
+        ]
+      },
+      {
+        "id": "workspaces",
+        "name": "Working with Workspaces",
+        "description": "GNOME gives you a fresh, empty desktop whenever you want one. These two keys are a pair: the first takes you away, the second brings you back to this window.",
+        "keys": [
+          "<Ctrl><Alt> →",
+          "<Ctrl><Alt> ←"
+        ],
+        "steps": 2,
+        "files": [
+          "workspaces.json"
+        ]
       }
     ],
     "kde": [

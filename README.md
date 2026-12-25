@@ -73,6 +73,10 @@ XDG_CONFIG_HOME=/tmp/stage XDG_CURRENT_DESKTOP=gnome \
   linux-onboarding --check-workflows
 ```
 
+Leave `index.json` alone. It is the generated list that the catalogue and the
+install script read, and CI refreshes it on `main` after your pull request is
+merged.
+
 ### What CI refuses
 
 - JSON that does not match [the schema](schema/workflow.schema.json), or does

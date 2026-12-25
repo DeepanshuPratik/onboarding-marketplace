@@ -1,10 +1,13 @@
 # Every pull request passes through here before a human looks at it.
 #
-# Two jobs on purpose. `layout` is fast and answers "is this shaped like a
+# Two checks on purpose. `layout` is fast and answers "is this shaped like a
 # workflow?". `keys` is slow and answers the only question that really matters:
 # "would the app accept these key_ids?" — asked by building the app and letting
 # it answer for itself, rather than reimplementing its parser here where the two
 # would drift apart.
+#
+# A third job, `index`, checks nothing. It runs only once a merge has landed on
+# main, and commits the refreshed index.json that the merge made necessary.
 name: validate
 
 on:
@@ -26,9 +29,11 @@ jobs:
           python-version: "3.12"
       - run: pip install jsonschema==4.23.0
       - run: python3 ci/validate.py
-      # The manifest is committed, so a workflow added without refreshing it
-      # would be invisible to both the catalogue and the install script.
-      - run: python3 ci/build_index.py --check
+      # Proves the manifest can be built from what is here. The result is thrown
+      # away: a stale index.json is not the submitter's problem, because the
+      # `index` job below refreshes it after the merge.
+      - name: Check that index.json can be built
+        run: python3 ci/build_index.py
 
   keys:
     name: key_ids, checked by the app itself
@@ -82,3 +87,44 @@ jobs:
             echo "::endgroup::"
           done
           exit $failed
+
+  # The only job that can write, so it never runs for a pull request: by the
+  # time it sees a workflow, a person has read it and merged it. It installs
+  # nothing, and no title or file name is ever put into a shell command.
+  #
+  # A push made with GITHUB_TOKEN does not start another run, so this cannot
+  # loop.
+  index:
+    name: refresh index.json
+    needs: layout
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/build_index.py
+      - name: Commit it if it changed
+        run: |
+          set -euo pipefail
+          git add -- index.json
+          if git diff --cached --quiet; then
+            echo "index.json was already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Refresh index.json"
+
+          # Never forced. If another merge landed first, this push is refused
+          # and that merge's own run indexes both.
+          if git push origin HEAD:refs/heads/main; then
+            exit 0
+          fi
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -n "$tip" ] && [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has moved on; the run for the newer commit refreshes index.json."
+            exit 0
+          fi
+          echo "::error::index.json is stale and could not be pushed to main. Check that the branch rules let GitHub Actions push."
+          exit 1
